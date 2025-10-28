@@ -11,9 +11,11 @@ const summarizeRoute = require("./routes/summarize.cjs");
 dotenv.config();
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+app.use(cors({ origin: "*", methods: ["GET", "POST"], allowedHeaders: ["Content-Type"] }));
 
+ app.use(express.json());
+//app.use(express.json({ limit: "5mb" })); 
+//app.use(express.urlencoded({ limit: "5mb", extended: true }));
 // Serve static files from public folder
 app.use(express.static(path.join(__dirname, "public")));
 
