@@ -1,13 +1,19 @@
 const summarizeBtn = document.getElementById("summarizeBtn");
-const speakBtn = document.getElementById("speakBtn");
 const inputText = document.getElementById("inputText");
 const summaryDiv = document.getElementById("summary");
-const summaryType = document.getElementById("summaryType"); // 🆕 new dropdown
+const summaryType = document.getElementById("summaryType");
+
+const playBtn = document.getElementById("playBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const stopBtn = document.getElementById("stopBtn");
+
+let audio = null;
+let audioUrl = null;
 
 // 🧠 Step 1: Summarize the text
 summarizeBtn.addEventListener("click", async () => {
   const text = inputText.value.trim();
-  const type = summaryType.value; // 🆕 read selected summary type
+  const type = summaryType.value;
 
   if (!text) {
     alert("Please enter some text to summarize.");
@@ -15,19 +21,19 @@ summarizeBtn.addEventListener("click", async () => {
   }
 
   summaryDiv.innerText = "⏳ Summarizing...";
-  speakBtn.disabled = true;
+  disableAudioControls(true);
 
   try {
     const res = await fetch("/api/summarize", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, type }), // 🆕 send type to backend
+      body: JSON.stringify({ text, type }),
     });
 
     const data = await res.json();
     if (data.summary) {
       summaryDiv.innerText = data.summary;
-      speakBtn.disabled = false;
+      disableAudioControls(false);
     } else {
       summaryDiv.innerText = "❌ Failed to summarize.";
     }
@@ -36,13 +42,24 @@ summarizeBtn.addEventListener("click", async () => {
   }
 });
 
-// 🔊 Step 2: Convert summary to speech
-speakBtn.addEventListener("click", async () => {
+// 🔊 Step 2: Convert summary to speech and control playback
+playBtn.addEventListener("click", async () => {
   const summary = summaryDiv.innerText;
-  if (!summary) return;
+  if (!summary || summary.startsWith("⏳") || summary.startsWith("⚠️") || summary.startsWith("❌")) {
+    alert("Please generate a valid summary first.");
+    return;
+  }
 
-  speakBtn.disabled = true;
-  speakBtn.innerText = "🔊 Speaking...";
+  // Resume if paused
+  if (audio && audio.paused && audioUrl) {
+    audio.play();
+    updateButtons("playing");
+    return;
+  }
+
+  // Generate new audio
+  playBtn.disabled = true;
+  playBtn.innerText = "⏳ Generating...";
 
   try {
     const res = await fetch("/api/tts", {
@@ -52,17 +69,53 @@ speakBtn.addEventListener("click", async () => {
     });
 
     const blob = await res.blob();
-    const audioUrl = URL.createObjectURL(blob);
-    const audio = new Audio(audioUrl);
+    audioUrl = URL.createObjectURL(blob);
+    audio = new Audio(audioUrl);
     audio.play();
+    updateButtons("playing");
 
-    audio.onended = () => {
-      speakBtn.disabled = false;
-      speakBtn.innerText = "🔊 Speak Summary";
-    };
+    audio.onended = () => updateButtons("stopped");
   } catch (err) {
     alert("TTS failed: " + err.message);
-    speakBtn.disabled = false;
-    speakBtn.innerText = "🔊 Speak Summary";
+    updateButtons("stopped");
+  } finally {
+    playBtn.innerText = "▶️ Play";
   }
 });
+
+pauseBtn.addEventListener("click", () => {
+  if (audio && !audio.paused) {
+    audio.pause();
+    updateButtons("paused");
+  }
+});
+
+stopBtn.addEventListener("click", () => {
+  if (audio) {
+    audio.pause();
+    audio.currentTime = 0;
+    updateButtons("stopped");
+  }
+});
+
+function updateButtons(state) {
+  if (state === "playing") {
+    playBtn.disabled = true;
+    pauseBtn.disabled = false;
+    stopBtn.disabled = false;
+  } else if (state === "paused") {
+    playBtn.disabled = false;
+    pauseBtn.disabled = true;
+    stopBtn.disabled = false;
+  } else if (state === "stopped") {
+    playBtn.disabled = false;
+    pauseBtn.disabled = true;
+    stopBtn.disabled = true;
+  }
+}
+
+function disableAudioControls(disabled) {
+  playBtn.disabled = disabled;
+  pauseBtn.disabled = true;
+  stopBtn.disabled = true;
+}
