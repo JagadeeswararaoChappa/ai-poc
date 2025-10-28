@@ -2,10 +2,13 @@ const summarizeBtn = document.getElementById("summarizeBtn");
 const speakBtn = document.getElementById("speakBtn");
 const inputText = document.getElementById("inputText");
 const summaryDiv = document.getElementById("summary");
+const summaryType = document.getElementById("summaryType"); // 🆕 new dropdown
 
 // 🧠 Step 1: Summarize the text
 summarizeBtn.addEventListener("click", async () => {
   const text = inputText.value.trim();
+  const type = summaryType.value; // 🆕 read selected summary type
+
   if (!text) {
     alert("Please enter some text to summarize.");
     return;
@@ -18,7 +21,7 @@ summarizeBtn.addEventListener("click", async () => {
     const res = await fetch("/api/summarize", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, type }), // 🆕 send type to backend
     });
 
     const data = await res.json();

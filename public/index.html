@@ -9,8 +9,22 @@
   <body>
     <div class="container">
       <h1>Document Summarizer</h1>
+
+      <!-- TEXTAREA: paste document here -->
+      <label for="inputText">Paste your document or text below:</label>
       <textarea id="inputText" placeholder="Paste your document here..."></textarea>
-      <button id="summarizeBtn">Summarize</button>
+
+      <!-- SUMMARY OPTIONS -->
+      <div class="controls">
+        <select id="summaryType" aria-label="Summary type">
+          <option value="brief">📝 Brief (1-2 sentences)</option>
+          <option value="detailed">📄 Detailed</option>
+          <option value="bullets">🔢 Bullet Points</option>
+          <option value="simple">💬 Simple Language</option>
+        </select>
+
+        <button id="summarizeBtn">Summarize</button>
+      </div>
 
       <h2>Summary</h2>
       <div id="summary"></div>
