@@ -1,9 +1,8 @@
 require("dotenv").config();
 const express = require("express");
-const OpenAI = require("openai");
+const axios = require("axios");
 
 const router = express.Router();
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 function ensureTextSafe(input, maxChars = 15000) {
   if (!input) return { ok: false, msg: "Text is empty" };
@@ -21,28 +20,34 @@ function ensureTextSafe(input, maxChars = 15000) {
 router.post("/summarize", async (req, res) => {
   const { text, type } = req.body;
 
-  if (!text) return res.status(400).json({ error: "Text is required" });
+  const check = ensureTextSafe(text);
+  if (!check.ok) return res.status(400).json({ error: check.msg });
 
-  // 🧠 Custom instruction based on summary type
+  // 🧭 Summary style instructions
   let instruction = "Summarize this document:";
   if (type === "brief") instruction = "Give a short 1–2 sentence summary:";
   if (type === "detailed") instruction = "Write a detailed paragraph summary:";
   if (type === "bullets") instruction = "Summarize in bullet points:";
-  if (type === "simple") instruction = "Summarize in simple, easy-to-understand language:";
+  if (type === "simple")
+    instruction = "Summarize in simple, easy-to-understand language:";
 
   try {
-    const result = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [{ role: "user", content: `${instruction}\n\n${text}` }],
+    // 🦙 Call Ollama locally
+    const response = await axios.post("http://localhost:11434/api/generate", {
+      model: "llama3:8b-instruct-q4_0", // You can change model if needed
+      prompt: `${instruction}\n\n${check.text}`,
+      stream: false,
     });
 
-    const summary = result.choices[0].message.content;
+    const summary = response.data.response || "No summary generated.";
     res.json({ summary });
   } catch (err) {
-    console.error("❌ OpenAI error:", err);
-    res.status(500).json({ error: err.message });
+    console.error("❌ Ollama error:", err.message);
+    res.status(500).json({
+      error:
+        "Failed to connect to Ollama. Make sure Ollama is running and model is pulled.",
+    });
   }
 });
-
 
 module.exports = router;
